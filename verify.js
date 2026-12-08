@@ -152,5 +152,11 @@ check('bad indent still explained', !badIndent.ok, badIndent.message);
 const loopErr = run('while True:\n    pass\n');
 check('runaway loop still caught', !loopErr.ok, loopErr.message);
 
+console.log('--- release ---');
+const page = fs.readFileSync(path + 'index.html', 'utf8');
+const versionMatch = /id="appVersion"[^>]*>v?(\d+\.\d+\.\d+)</.exec(page);
+const version = versionMatch ? versionMatch[1] : null;
+check('footer shows a release version', Boolean(version), version ? 'v' + version : 'no version in the footer');
+
 console.log(failures ? failures + ' CHECK(S) FAILED' : 'ALL CHECKS PASSED');
 process.exit(failures ? 1 : 0);

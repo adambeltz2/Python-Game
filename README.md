@@ -4,7 +4,9 @@
 
 You come down on a dead colony world with a controller that only speaks Python. The lander is down, the cargo is scattered across the crater floor, and the only thing still running is that controller. You write the program; the scavenger obeys.
 
-**Play it: <https://adambeltz2.github.io/Python-Game/>** *(one setting to enable — see [Deploying](#deploying))*
+**Play it: <https://adambeltz2.github.io/Python-Game/>** · **Current release: `v0.1.0`** — shown in the page footer, see [Versioning and releases](#versioning-and-releases)
+
+![Landfall: the crater field on the left, the Python editor and console on the right, with the release version in the footer](docs/screenshots/landfall-desktop.png)
 
 Machine 1 of 6 is built and playable: five jobs, a real editor, a Python interpreter that runs entirely in the browser, saved code per job and saved progress. Machines 2–6 are designed but not written; [`DESIGN.md`](DESIGN.md) is the brief.
 
@@ -26,6 +28,16 @@ Each job opens with working or almost-working code in the editor, so the first i
 
 **Controls:** Run (or `Ctrl`/`⌘` + `Enter`), Stop, Reset field, a speed slider, Tab to indent four spaces, Enter after a `:` to auto-indent. The **Machine & Python cheat sheet** under the console lists every verb and sensor.
 
+## What a run feels like
+
+A job is a field, a quota and a charge budget. You write the program, press Run, and watch the scavenger spend its charge one action at a time. Winning is checked mid-run, so an infinite sweep is a legitimate answer; running short prints what actually happened — *"Delivered 4 of 6 needed"* — instead of a verdict.
+
+| A job landing | A failure that explains itself |
+| --- | --- |
+| ![Job 5 complete: 20 of 20 delivered, next job teased](docs/screenshots/landfall-win.png) | ![An indentation error reported as \"Line 2: I expected an indented block (4 spaces) under this line.\"](docs/screenshots/landfall-error.png) |
+
+Errors name the line and say what went wrong in plain English, never a stack trace — both screenshots above are of the live page at 1440 × 900.
+
 ---
 
 ## Run it locally
@@ -41,13 +53,34 @@ python3 -m http.server 8000
 
 ## Deploying
 
-The repository is a plain static site: `index.html` sits at the root and every path is relative, so GitHub Pages serves it as-is, subfolder URLs included.
+**Live:** <https://adambeltz2.github.io/Python-Game/> — GitHub Pages, served from `main` / root. Push to `main` and the site is republished within a minute; there is no workflow, no build step and no bundler in the loop.
+
+The repository is a plain static site: `index.html` sits at the root and every path is relative, so Pages serves it as-is, subfolder URLs included. If the Pages source ever needs re-pointing:
 
 1. **Settings → Pages → Build and deployment**
 2. **Source:** *Deploy from a branch*
 3. **Branch:** `main`, folder `/ (root)` → **Save**
 
-The site then lives at `https://<owner>.github.io/Python-Game/`. Any other static host works the same way. No build step, no workflow, no bundler.
+Any other static host works the same way.
+
+## Versioning and releases
+
+The version is printed in the page footer (`#appVersion` in `index.html`) and follows `MAJOR.MINOR.PATCH`:
+
+- **MAJOR** — anything that breaks a player's saved progress or programs (`localStorage` key `deepsalvage`).
+- **MINOR** — a new machine or a new job. Turret Watch, the next machine, will be `v0.2.0`.
+- **PATCH** — fixes and copy changes that add no job.
+
+`0.x` is deliberate while only machine 1 of 6 is built; `v1.0.0` is the whole landing. The footer is the single source of truth: every release bumps it in the same commit that gets tagged.
+
+```bash
+# 1. bump the version in the footer of index.html, then:
+git commit -am "Release v0.2.0: Turret Watch"
+git tag -a v0.2.0 -m "v0.2.0 — Turret Watch"
+git push origin main --tags
+```
+
+The **releases** link in the footer points at the tag list on GitHub, so the version a player sees on the page always names the build they are playing.
 
 ---
 
@@ -61,6 +94,7 @@ The site then lives at `https://<owner>.github.io/Python-Game/`. Any other stati
 | `game.js` | Everything game-specific: the five jobs, the world rules, the rendering, the run loop, the editor behaviour, storage. One IIFE, no exports. |
 | `verify.js` | Node script that replays every job's solution and starter through the real interpreter and asserts the result. See [Checking your work](#checking-your-work). |
 | `DESIGN.md` | The design brief: the frame, the six machines, the teaching rules, what is built and what is next. |
+| `docs/screenshots/` | The images in this README, captured from the live page at 1440 × 900. |
 
 Load order matters: `interpreter.js` defines `window.PyFarm` and `game.js` reads it at its top (`const P = window.PyFarm`). Both are plain `<script>` tags, not modules — which is why the game runs from a double-clicked file.
 
