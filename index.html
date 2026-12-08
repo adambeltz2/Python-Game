@@ -29,6 +29,12 @@
     </div>
     <p class="brief" id="brief"></p>
 
+    <details class="lesson" open>
+      <summary><span class="lesson-tag">The idea</span> <strong id="lessonIdea"></strong></summary>
+      <p class="lesson-text" id="lessonText"></p>
+      <pre class="lesson-example"><code id="lessonExample"></code></pre>
+    </details>
+
     <div class="goal-row">
       <span class="goal" id="progress">Wreckage: 0 / 1</span>
       <div class="progressbar"><i id="bar"></i></div>
@@ -52,8 +58,9 @@
     <div class="field-stats" id="stats"></div>
 
     <details class="hint">
-      <summary>Need a hint?</summary>
+      <summary>Stuck? Help in three steps</summary>
       <div id="hintBody"></div>
+      <button id="hintMore" class="link" type="button">Show me the next step →</button>
     </details>
   </section>
 
@@ -97,7 +104,7 @@
     <span class="footer-meta">
       <a href="https://github.com/adambeltz2/Python-Game" rel="noopener">source</a>
       <a href="https://github.com/adambeltz2/Python-Game/releases" rel="noopener">releases</a>
-      <span class="version" id="appVersion" title="Release version">v0.1.1</span>
+      <span class="version" id="appVersion" title="Release version">v0.2.0</span>
     </span>
   </div>
   <p class="footer-note">Your programs and progress are saved in this browser only, under <code>localStorage["deepsalvage"]</code> — nothing is sent anywhere. Private mode or cleared site data means no save.</p>

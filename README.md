@@ -4,7 +4,7 @@
 
 You come down on a dead colony world with a controller that only speaks Python. The lander is down, the cargo is scattered across the crater floor, and the only thing still running is that controller. You write the program; the scavenger obeys.
 
-**Play it: <https://adambeltz2.github.io/Python-Game/>** · **Current release: `v0.1.1`** — shown in the page footer, see [Versioning and releases](#versioning-and-releases)
+**Play it: <https://adambeltz2.github.io/Python-Game/>** · **Current release: `v0.2.0`** — shown in the page footer, see [Versioning and releases](#versioning-and-releases)
 
 ![Landfall: the crater field on the left, the Python editor and console on the right, with the release version in the footer](docs/screenshots/landfall-desktop.png)
 
@@ -28,17 +28,39 @@ No install, no build, no dependencies, no server, no network requests at runtime
 
 Each job opens with working or almost-working code in the editor, so the first instruction is always "press Run". Nothing is lost on a failed run and **Show solution** is one click away.
 
+## How it teaches
+
+Every job carries four layers of context, so the player is never looking at a quota with no explanation:
+
+1. **The brief** — what the machine has to do and why it matters in the fiction.
+2. **The idea card** — the one Python concept this job introduces, in a sentence, with a two-line example. It is open by default above the field: *"for repeats an indented block… One lap here mines one chunk, so the loop count is your quota, not the size of the crater."*
+3. **The run report** — after every attempt, the console says what the program actually did and why it fell short, in terms of the player's own code:
+
+   ```
+   What it did: 6 mine(), 6 move() — 12 of 160 actions used.
+   Why it fell short: You mined 6 of 12 with 6 mine() call(s). Each call takes
+   exactly one chunk, so the loop has to run 12 times — or use while True:
+   and let the goal stop it.
+   ```
+
+   For the hold jobs it names the real cause instead: *"The hold still had 3 chunk(s) at the end and unload() was never called — it only works while the drone is standing on a hatch tile."*
+4. **Three-step hints** — a nudge, then the shape of the answer, then the exact lines, revealed one at a time under *Stuck? Help in three steps*. Step three never spoils a job the player has not tried, and the full solution stays a single click away.
+
+![Job 2: the brief, the open idea card, the field, and all three hint steps revealed](docs/screenshots/landfall-report.png)
+
+The cheat sheet underneath the console lists every verb and sensor in the machine's voice, so there is a reference without a syntax dump.
+
 **Controls:** Run (or `Ctrl`/`⌘` + `Enter`), Stop, Reset field, a speed slider, Tab to indent four spaces, Enter after a `:` to auto-indent. The **Machine & Python cheat sheet** under the console lists every verb and sensor.
 
 ## What a run feels like
 
-A job is a field, a quota and a charge budget. You write the program, press Run, and watch the scavenger spend its charge one action at a time. Winning is checked mid-run, so an infinite sweep is a legitimate answer; running short prints what actually happened — *"Delivered 4 of 6 needed"* — instead of a verdict.
+A job is a field, a quota and a charge budget. You write the program, press Run, and watch the scavenger spend its charge one action at a time. Winning is checked mid-run, so an infinite sweep is a legitimate answer. Running short gets a diagnosis rather than a verdict: what the program did, counted in the calls it made, and the single reason it stopped short.
 
 | A job landing | A failure that explains itself |
 | --- | --- |
-| ![Job 5 complete: 20 of 20 delivered, next job teased](docs/screenshots/landfall-win.png) | ![An indentation error reported as \"Line 2: I expected an indented block (4 spaces) under this line.\"](docs/screenshots/landfall-error.png) |
+| ![Job 5 complete: 20 of 20 delivered, next job teased](docs/screenshots/landfall-win.png) | ![A six-lap program on job 2 that mined 6 of 12, with the console explaining what it did and why it fell short](docs/screenshots/landfall-error.png) |
 
-Errors name the line and say what went wrong in plain English, never a stack trace — both screenshots above are of the live page at 1440 × 900.
+The right-hand panel is the report after a short run: it counts the calls the program made, then names the one reason it stopped short. Syntax and rule errors name the line in plain English, never a stack trace. Both screenshots are of the live page at 1440 × 900.
 
 ## Where your work is saved
 
@@ -92,7 +114,7 @@ Any other static host works the same way.
 The version is printed in the page footer (`#appVersion` in `index.html`) and follows `MAJOR.MINOR.PATCH`:
 
 - **MAJOR** — anything that breaks a player's saved progress or programs (`localStorage` key `deepsalvage`).
-- **MINOR** — a new machine or a new job. Turret Watch, the next machine, will be `v0.2.0`.
+- **MINOR** — a new machine, a new job, or a new teaching surface. This release (`v0.2.0`) added the idea cards, three-step hints and run reports; Turret Watch would be `v0.3.0`.
 - **PATCH** — fixes and copy changes that add no job.
 
 `0.x` is deliberate while only machine 1 of 6 is built; `v1.0.0` is the whole landing. The footer is the single source of truth: every release bumps it in the same commit that gets tagged.
@@ -115,7 +137,7 @@ The **releases** link in the footer points at the tag list on GitHub, so the ver
 | `index.html` | The page shell. Loads the stylesheet, then `interpreter.js`, then `game.js`. Every element the game wires up is here, with an `id`. |
 | `styles.css` | The dark "space" theme: layout, the grid field, tiles, editor, console. |
 | `interpreter.js` | The Python interpreter: tokenizer → parser → generator-based evaluator. Exposes `window.PyFarm`. Does not know the game exists. |
-| `game.js` | Everything game-specific: the five jobs, the world rules, the rendering, the run loop, the editor behaviour, storage. One IIFE, no exports. |
+| `game.js` | Everything game-specific: the five jobs (brief, idea card, hints, starter, solution), the world rules, the run report, the rendering, the run loop, the editor behaviour, storage. One IIFE, no exports. |
 | `verify.js` | Node script that replays every job's solution and starter through the real interpreter and asserts the result. See [Checking your work](#checking-your-work). |
 | `DESIGN.md` | The design brief: the frame, the six machines, the teaching rules, what is built and what is next. |
 | `docs/screenshots/` | The images in this README, captured from the live page at 1440 × 900. |
@@ -164,7 +186,8 @@ Errors are `PyFarm.PyError` with a `pyLine`, and messages are written in plain E
     shipColumn,          // optional: which column is the lander hatch
     starter,             // code the editor opens with
     solution,            // the "Show solution" code
-    hint,                // the one hint panel
+    lesson: { idea, text, example }, // the idea card above the field
+    hints,               // three steps: nudge, shape of the answer, exact lines
     setup(world)         // fills the tiles
   }
   ```
@@ -214,6 +237,7 @@ It loads `interpreter.js` in a Node VM, extracts every level's `solution` and `s
 - an unknown function is rejected, and the old farm actions no longer exist;
 - a bad direction, a bad indent and a runaway loop are each explained rather than crashing;
 - every job declares an estimated time (they add up to 12 minutes);
+- every job has an idea card and three-step hints, with no stale single-hint text left behind;
 - the page footer still carries a parseable release version.
 
 It also prints the action count used against the budget for each solution, which is the number to watch when you change a budget: it is the "did I make this job easier or harder" gauge. Run it after touching the interpreter, the rules, or a level.
@@ -227,11 +251,11 @@ There is no browser test suite. Before shipping a visual change, open the page a
 ## What is not built yet
 
 1. **No landing-site hub.** Progress is a row of job tabs; the design calls for a crater cross-section with six machine sockets as the menu and the progress bar. See `DESIGN.md`.
-2. **No per-job stars or efficiency reward.** Budgets exist and are enforced, but clearing under a tight budget is not recorded.
-3. **No three-step hints.** Each job has one hint. The design promises a nudge, a half-written answer, then the exact lines.
-4. **Machines 2–6 are not built.** Turret Watch is next: it adds variables and `while`, and it is the test of whether the engine really is reusable.
-5. **Desktop only, on purpose.** The editor is cramped on a phone; the design targets a laptop.
-6. **The shared engine is not physically split out of `game.js` yet.** It is logically separate; the split is worth doing at machine 2, when there is a second caller to prove the boundary.
+2. **No per-job stars or efficiency reward.** Budgets exist and are enforced, and the run report counts your actions, but clearing under a tight budget is not recorded.
+3. **Machines 2–6 are not built.** Turret Watch is next: it adds variables and `while`, and it is the test of whether the engine really is reusable.
+4. **Desktop only, on purpose.** The editor is cramped on a phone; the design targets a laptop.
+5. **The shared engine is not physically split out of `game.js` yet.** It is logically separate; the split is worth doing at machine 2, when there is a second caller to prove the boundary.
+6. **The run report reads the world, not the parse tree.** It can say *"the hold was still full and unload() was never called"*, but not *"your second loop only ran three times"*. Deeper advice needs the interpreter to expose per-line counts.
 
 ---
 

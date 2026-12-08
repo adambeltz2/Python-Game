@@ -24,39 +24,66 @@
     {
       title: 'Meet your scavenger',
       minutes: 1,
+      lesson: {
+        idea: 'A function call is a command',
+        text: '<code>mine()</code> is a name followed by brackets, and the brackets are the part that does something: they call the function. Typing <code>mine</code> on its own reads a name and stops there.',
+        example: 'mine()   # cut the wreckage under the drone'
+      },
       brief: 'Your lander is down and its cargo is scattered across the crater floor. <code>mine()</code> is a function call: it tells the scavenger to break the wreckage under it apart and stow it. Press <strong>Run</strong> and watch.',
       goal: { kind: 'mined', count: 1 },
       width: 3, height: 3, start: { x: 1, y: 1 },
       salvageRegrow: 5, capacity: 99, maxActions: 10,
       starter: '# Pull the salvage out of the wreck under the drone.\nmine()\n',
       solution: 'mine()\n',
-      hint: 'The program is already written — just press <strong>Run</strong>. Those brackets <code>()</code> are how you call a function in Python. The name on its own does nothing.',
+      hints: [
+        'The program is already written. Press <strong>Run</strong> and watch the field for one action.',
+        'The brackets are the part that matters: <code>mine()</code> calls the function, while <code>mine</code> only names it.',
+        'Exactly one line, and it is already in the editor: <code>mine()</code>'
+      ],
       setup: function (world) { fillSalvage(world); }
     },
 
     {
       title: 'Sweep the crater',
       minutes: 2,
+      lesson: {
+        idea: 'for repeats an indented block',
+        text: 'Everything indented under <code>for i in range(n):</code> runs once per number in the range — three times for <code>range(3)</code>, twelve for <code>range(12)</code>. One lap here mines one chunk, so the loop count is your quota, not the size of the crater.',
+        example: 'for i in range(12):\n    mine()\n    move(North)'
+      },
       brief: 'Wreckage drifts back into empty tiles after a few ticks, so the trick is to keep moving. A <code>for</code> loop repeats lines for you, and the crater wraps around at the edges — one lap is <code>mine()</code> then <code>move(North)</code>.',
       goal: { kind: 'mined', count: 12 },
       width: 4, height: 4, start: { x: 0, y: 0 },
       salvageRegrow: 5, capacity: 99, maxActions: 160,
       starter: '# Each lap mines one chunk and steps one tile.\n# How many laps do you need for 12?\nfor i in range(3):\n    mine()\n    move(North)\n',
       solution: 'for i in range(12):\n    mine()\n    move(North)\n',
-      hint: 'Change <code>3</code> to <code>12</code>. If you prefer, swap the whole loop for <code>while True:</code> with two indented lines — the drone stops by itself once the goal is met.',
+      hints: [
+        'Count chunks, not tiles. Each lap through the loop mines exactly one chunk, and the target is a quota.',
+        'The loop runs three times, so it mines three chunks. Change that number to your quota, or use <code>while True:</code> and let the goal stop the drone.',
+        '<code>for i in range(12):</code> with two indented lines under it: <code>mine()</code> then <code>move(North)</code>.'
+      ],
       setup: function (world) { fillSalvage(world); }
     },
 
     {
       title: 'Look before you cut',
       minutes: 2,
+      lesson: {
+        idea: 'if only acts when the answer is True',
+        text: '<code>get_entity()</code> reports what is under the drone. <code>if</code> runs its block only when the test is true and quietly skips it when not, so asking first saves charge on stripped tiles. A <code>while True:</code> wrapper keeps the sweep going past the first lap.',
+        example: 'if get_entity() == Entities.Salvage:\n    mine()'
+      },
       brief: 'Some of these tiles have already been stripped bare, and cutting nothing wastes a turn. <code>get_entity()</code> reports what is under the drone, and <code>if</code> only runs the indented lines when the answer matches.',
       goal: { kind: 'mined', count: 8 },
       width: 4, height: 4, start: { x: 0, y: 0 },
       salvageRegrow: 5, capacity: 99, maxActions: 200,
       starter: '# Only mine where there really is salvage.\nfor i in range(4):\n    if get_entity() == Entities.Salvage:\n        mine()\n    move(North)\n',
       solution: 'while True:\n    if get_entity() == Entities.Salvage:\n        mine()\n    move(North)\n',
-      hint: 'Wrap the whole thing in <code>while True:</code> so the scavenger keeps lapping the crater. The <code>if</code> skips stripped tiles, and the scavenger simply carries on.',
+      hints: [
+        'The <code>if</code> is right — the lap count is wrong. Four laps will not find eight chunks.',
+        'Replace <code>for i in range(4):</code> with <code>while True:</code> and keep the <code>if</code> and the <code>move(North)</code> inside it.',
+        '<code>while True:</code> then <code>    if get_entity() == Entities.Salvage:</code>, <code>        mine()</code> and <code>    move(North)</code> — or press Show solution.'
+      ],
       setup: function (world) {
         everyTile(world, function (tile, x, y) {
           if (tile.entity !== 'Ship' && (x + y) % 2 === 0) tile.entity = 'Salvage';
@@ -67,26 +94,44 @@
     {
       title: 'The hold fills up',
       minutes: 3,
+      lesson: {
+        idea: 'The hold is finite, so the loop has two jobs',
+        text: '<code>get_cargo()</code> says how full the hold is and <code>unload()</code> empties it — but only while the drone stands on a hatch tile. <code>elif</code> gives the loop a second case: cut where there is wreckage, hand over where there is ship.',
+        example: 'if get_entity() == Entities.Salvage:\n    mine()\nelif get_entity() == Entities.Ship:\n    unload()'
+      },
       brief: 'The hold only takes <strong>3</strong> chunks, and the lander sits in the left-hand column with its cargo hatch open. <code>get_cargo()</code> says how full you are, and <code>unload()</code> hands the whole haul over while you are standing on a hatch tile. Wreckage left in the hold does not count — only what you get back to the lander.',
       goal: { kind: 'delivered', count: 6 },
       width: 5, height: 3, start: { x: 1, y: 1 },
       salvageRegrow: 4, capacity: 3, maxActions: 120, shipColumn: 0,
       starter: '# Mine what you can, then hand it over at the ship.\nwhile True:\n    if get_entity() == Entities.Salvage:\n        mine()\n    move(East)\n',
       solution: 'while True:\n    if get_entity() == Entities.Salvage:\n        mine()\n    elif get_entity() == Entities.Ship:\n        unload()\n    move(East)\n',
-      hint: 'Add <code>elif get_entity() == Entities.Ship:</code> with <code>unload()</code> under it, before the move. The hold fills after three chunks, so the drone comes back to the ship often — the stat line shows your hold filling up.',
+      hints: [
+        'The hold fills after three chunks, and chunks still in the hold at the end do not count. The drone has to reach the hatch.',
+        'The loop needs a second branch: <code>elif get_entity() == Entities.Ship:</code> with <code>unload()</code> under it, before the move.',
+        'Two extra lines inside <code>while True:</code>: <code>elif get_entity() == Entities.Ship:</code> then <code>    unload()</code>, lined up with the <code>if</code>.'
+      ],
       setup: function (world) { fillSalvage(world); }
     },
 
     {
       title: 'Strip the whole crater',
       minutes: 4,
+      lesson: {
+        idea: 'One loop for a line, one loop for the field',
+        text: 'The inner <code>for</code> sweeps a single column; the outer loop steps east and starts the next one. The hatch runs down the whole left-hand column, so every pass over it can unload — which is what stops the hold filling up mid-sweep.',
+        example: 'while True:\n    for i in range(5):\n        ...\n    move(East)'
+      },
       brief: 'The finale: the whole 5×5 crater floor, a hold of <strong>5</strong> chunks, and the lander hatch waiting in the left-hand column. Sweep one column with an inner loop, step east, and start again. Mine, unload at the hatch, keep sweeping.',
       goal: { kind: 'delivered', count: 20 },
       width: 5, height: 5, start: { x: 1, y: 2 },
       salvageRegrow: 5, capacity: 5, maxActions: 400, shipColumn: 0,
       starter: '# The inner loop sweeps one column; the outer loop steps east.\nwhile True:\n    for i in range(5):\n        if get_entity() == Entities.Salvage:\n            mine()\n        move(North)\n    move(East)\n',
       solution: 'while True:\n    for i in range(5):\n        if get_entity() == Entities.Salvage:\n            mine()\n        elif get_entity() == Entities.Ship:\n            unload()\n        move(North)\n    move(East)\n',
-      hint: 'Add the two lines <code>elif get_entity() == Entities.Ship:</code> and <code>unload()</code> inside the inner loop, lined up with the <code>if</code>. The drone crosses the ship at the start of every column, so each sweep delivers a haul and frees the hold again.',
+      hints: [
+        'Sweep one column at a time: the inner loop walks north, the outer loop steps east. What is missing is what to do at the hatch.',
+        'Put the unload branch inside the inner loop, lined up with the <code>if</code>, so every column pass empties the hold.',
+        'Add <code>elif get_entity() == Entities.Ship:</code> and <code>    unload()</code> just before <code>move(North)</code>, inside the inner loop.'
+      ],
       setup: function (world) { fillSalvage(world); }
     }
   ];
@@ -128,6 +173,8 @@
     world: null,
     runner: null,
     speed: 6,
+    hintStep: 0,
+    run: { mine: 0, move: 0, unload: 0, wait: 0 },
     tileEls: [],
     completed: {},
     code: {}
@@ -234,6 +281,7 @@
       }
 
       world.actions++;
+      if (state.run[name] !== undefined) state.run[name]++;
       tickWorld(world);
     },
 
@@ -370,6 +418,7 @@
     els.win.classList.add('hidden');
     resetWorld();
     clearConsole();
+    state.run = { mine: 0, move: 0, unload: 0, wait: 0 };
     log('▶ Running scavenger.py …', 'muted');
 
     state.runner = {
@@ -414,19 +463,61 @@
 
     if (goalReached()) { winLevel(); return; }
 
+    const level = LEVELS[state.levelIndex];
+    const counts = state.run;
+
     if (kind === 'error') {
       const where = (err && err.pyLine) ? 'Line ' + err.pyLine + ': ' : '';
       log('⚠ ' + where + (err && err.message ? err.message : 'Something went wrong.'), 'err');
     } else {
-      const level = LEVELS[state.levelIndex];
       const isDelivery = level.goal.kind === 'delivered';
       log('Program finished. ' +
         (isDelivery
-          ? 'Delivered ' + state.world.delivered + ' of ' + level.goal.count + ' needed — press Run to try again.'
-          : 'Mined ' + state.world.mined + ' of ' + level.goal.count + ' needed — press Run to try again.'),
-        'muted');
+          ? 'Delivered ' + state.world.delivered + ' of ' + level.goal.count + ' needed.'
+          : 'Mined ' + state.world.mined + ' of ' + level.goal.count + ' needed.'), 'muted');
     }
+
+    log('What it did: ' + actionSummary(counts) + ' — ' + state.world.actions + ' of ' +
+      state.world.maxActions + ' actions used.', 'muted');
+    log('Why it fell short: ' + whyShort(level, state.world, counts), 'hint');
     renderField();
+  }
+
+  function actionSummary(counts) {
+    const bits = [];
+    if (counts.mine) bits.push(counts.mine + ' mine()');
+    if (counts.move) bits.push(counts.move + ' move()');
+    if (counts.unload) bits.push(counts.unload + ' unload()');
+    if (counts.wait) bits.push(counts.wait + ' wait()');
+    return bits.length ? bits.join(', ') : 'no actions at all';
+  }
+
+  function whyShort(level, world, counts) {
+    const target = level.goal.count;
+
+    if (level.goal.kind === 'delivered') {
+      if (!counts.mine) {
+        return 'mine() never ran, so the hold stayed empty and there was nothing to deliver.';
+      }
+      if (world.cargo > 0 && !counts.unload) {
+        return 'The hold still had ' + world.cargo + ' chunk(s) at the end and unload() was never called — ' +
+          'it only works while the drone is standing on a hatch tile (the rocket column).';
+      }
+      if (world.cargo > 0) {
+        return 'You delivered ' + world.delivered + ' of ' + target + ' and ' + world.cargo +
+          ' chunk(s) were still in the hold at the end. The hold takes ' + world.capacity +
+          ', so every trip to the hatch hands over at most that many.';
+      }
+      if (!counts.move) return 'The drone never moved, so it could only work the tile it started on.';
+      return 'You delivered ' + world.delivered + ' of ' + target + '. The hold carries ' + world.capacity +
+        ' chunks, so the loop has to reach the hatch about ' + Math.ceil(target / world.capacity) + ' times.';
+    }
+
+    if (!counts.mine) return 'mine() never ran, so nothing was cut. A call needs the brackets: mine().';
+    if (!counts.move) return 'The drone never moved, so it could only mine the one tile it started on.';
+    return 'You mined ' + world.mined + ' of ' + target + ' with ' + counts.mine +
+      ' mine() call(s). Each call takes exactly one chunk, so the loop has to run ' + target +
+      ' times — or use while True: and let the goal stop it.';
   }
 
   function winLevel() {
@@ -532,7 +623,10 @@
     els.title.textContent = (index + 1) + '. ' + level.title;
     els.levelTime.textContent = '≈ ' + level.minutes + ' min';
     els.brief.innerHTML = level.brief;
-    els.hintBody.innerHTML = level.hint;
+    els.lessonIdea.textContent = level.lesson.idea;
+    els.lessonText.innerHTML = level.lesson.text;
+    els.lessonExample.textContent = level.lesson.example;
+    renderHints(level);
     els.editor.value = state.code[index] != null ? state.code[index] : level.starter;
     updateGutter();
     resetWorld();
@@ -542,6 +636,39 @@
     log('Goal: ' + (level.goal.kind === 'delivered' ? 'deliver ' : 'mine ') +
       level.goal.count + ' salvage within ' + level.maxActions + ' actions — roughly ' +
       level.minutes + ' min on a first attempt.', 'muted');
+  }
+
+  function renderHints(level) {
+    state.hintStep = 0;
+    els.hintBody.innerHTML = level.hints.map(function (text, i) {
+      return '<p class="hint-step' + (i === 0 ? '' : ' is-hidden') + '">' +
+        '<span class="hint-num">' + (i + 1) + '</span>' +
+        '<span class="hint-text">' + text + '</span></p>';
+    }).join('');
+    updateHintButton(level);
+  }
+
+  function updateHintButton(level) {
+    const left = level.hints.length - 1 - state.hintStep;
+    if (left <= 0) {
+      els.hintMore.classList.add('is-hidden');
+      return;
+    }
+    els.hintMore.classList.remove('is-hidden');
+    els.hintMore.textContent = left === 1
+      ? 'Last step — the exact lines →'
+      : 'Show me the next step →';
+  }
+
+  function nextHint() {
+    const level = LEVELS[state.levelIndex];
+    if (state.hintStep >= level.hints.length - 1) return;
+    state.hintStep++;
+    const steps = els.hintBody.querySelectorAll('.hint-step');
+    for (let i = 0; i <= state.hintStep && i < steps.length; i++) {
+      steps[i].classList.remove('is-hidden');
+    }
+    updateHintButton(level);
   }
 
   function buildCheatSheet() {
@@ -580,6 +707,9 @@
       title: document.getElementById('levelTitle'),
       levelTime: document.getElementById('levelTime'),
       brief: document.getElementById('brief'),
+      lessonIdea: document.getElementById('lessonIdea'),
+      lessonText: document.getElementById('lessonText'),
+      lessonExample: document.getElementById('lessonExample'),
       progress: document.getElementById('progress'),
       bar: document.getElementById('bar'),
       stats: document.getElementById('stats'),
@@ -592,6 +722,7 @@
       winNext: document.getElementById('winNext'),
       winStay: document.getElementById('winStay'),
       hintBody: document.getElementById('hintBody'),
+      hintMore: document.getElementById('hintMore'),
       tabs: document.getElementById('levelTabs'),
       speed: document.getElementById('speed'),
       speedLabel: document.getElementById('speedLabel'),
@@ -621,6 +752,8 @@
       saveCode();
       log('Solution loaded. Press Run to watch it work.', 'muted');
     });
+
+    els.hintMore.addEventListener('click', nextHint);
 
     els.winNext.addEventListener('click', function () {
       loadLevel(Number(els.winNext.dataset.target || 0));

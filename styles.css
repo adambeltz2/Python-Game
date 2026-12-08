@@ -476,3 +476,86 @@ button.link {
   padding: 4px 9px;
   white-space: nowrap;
 }
+
+/* ------------------------------------------------------- lesson card */
+
+.lesson {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent-2);
+  border-radius: 0 10px 10px 0;
+  background: rgba(87, 214, 196, 0.05);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #a9b8cf;
+}
+
+.lesson summary {
+  cursor: pointer;
+  color: #dfeaf8;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.lesson summary::marker { color: var(--accent); }
+.lesson summary strong { font-weight: 700; }
+
+.lesson-tag {
+  font: 700 10px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin-right: 4px;
+}
+
+.lesson-text { margin: 8px 0 0; }
+.lesson-text code {
+  background: #16233a;
+  border: 1px solid #263c5e;
+  border-radius: 5px;
+  padding: 1px 5px;
+  font-size: 11.5px;
+  color: #9fe8dc;
+  white-space: nowrap;
+}
+
+.lesson-example {
+  margin: 9px 0 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--code);
+  overflow-x: auto;
+}
+.lesson-example code {
+  font: 11.5px/1.55 var(--mono);
+  color: #9fe8dc;
+  white-space: pre;
+}
+
+/* ------------------------------------------------------- three-step hints */
+
+.hint-step {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+.hint-step.is-hidden { display: none; }
+
+.hint-num {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid #263c5e;
+  background: #16233a;
+  color: var(--accent);
+  font: 700 10px/16px var(--mono);
+  text-align: center;
+}
+
+.hint-text { min-width: 0; }
+
+#hintMore { margin-top: 2px; color: var(--accent); }
+#hintMore.is-hidden { display: none; }
+
+.console .line.hint { color: var(--amber); }

@@ -152,6 +152,13 @@ check('bad indent still explained', !badIndent.ok, badIndent.message);
 const loopErr = run('while True:\n    pass\n');
 check('runaway loop still caught', !loopErr.ok, loopErr.message);
 
+console.log('--- teaching ---');
+const hintSets = [...gameSrc.matchAll(/hints:\s*\[/g)].length;
+const lessons = [...gameSrc.matchAll(/lesson:\s*\{/g)].length;
+const oldHint = /^\s+hint:/m.test(gameSrc);
+check('every job has three-step hints', hintSets === 5 && !oldHint, hintSets + ' hint sets' + (oldHint ? ', stale single hint left behind' : ''));
+check('every job has a lesson card', lessons === 5, lessons + ' lesson cards');
+
 console.log('--- lesson times ---');
 const minutes = [...gameSrc.matchAll(/minutes:\s*(\d+)/g)].map(m => Number(m[1]));
 check('every job shows an estimated time', minutes.length === 5 && minutes.every(m => m > 0),
