@@ -174,7 +174,7 @@
     runner: null,
     speed: 6,
     hintStep: 0,
-    run: { mine: 0, move: 0, unload: 0, wait: 0 },
+    run: { mine: 0, move: 0, unload: 0, wait: 0, hatch: 0, mineByLine: {} },
     tileEls: [],
     completed: {},
     code: {}
@@ -261,6 +261,7 @@
         world.dir = String(args[0]);
         world.x = (world.x + dir.dx + world.w) % world.w;
         world.y = (world.y + dir.dy + world.h) % world.h;
+        if (world.tiles[world.y][world.x].entity === 'Ship') state.run.hatch++;
 
       } else if (name === 'mine') {
         if (tile.entity === 'Salvage' && world.cargo < world.capacity) {
@@ -418,13 +419,19 @@
     els.win.classList.add('hidden');
     resetWorld();
     clearConsole();
-    state.run = { mine: 0, move: 0, unload: 0, wait: 0 };
+    state.run = { mine: 0, move: 0, unload: 0, wait: 0, hatch: 0, mineByLine: {} };
     log('▶ Running scavenger.py …', 'muted');
 
     state.runner = {
       stopped: false,
       raf: 0,
-      gen: P.runProgram(els.editor.value, host, {})
+      gen: P.runProgram(els.editor.value, host, {
+        onAction: function (name, line) {
+          if (name === 'mine') {
+            state.run.mineByLine[line] = (state.run.mineByLine[line] || 0) + 1;
+          }
+        }
+      })
     };
     state.runner.raf = requestAnimationFrame(step);
   }
@@ -480,6 +487,7 @@
     log('What it did: ' + actionSummary(counts) + ' — ' + state.world.actions + ' of ' +
       state.world.maxActions + ' actions used.', 'muted');
     log('Why it fell short: ' + whyShort(level, state.world, counts), 'hint');
+    log('Next step: ' + nextStep(level, state.world, counts), 'nudge');
     renderField();
   }
 
@@ -500,24 +508,62 @@
         return 'mine() never ran, so the hold stayed empty and there was nothing to deliver.';
       }
       if (world.cargo > 0 && !counts.unload) {
-        return 'The hold still had ' + world.cargo + ' chunk(s) at the end and unload() was never called — ' +
-          'it only works while the drone is standing on a hatch tile (the rocket column).';
+        return 'The hold still had ' + world.cargo + ' chunk(s) at the end, and unload() was never called.';
       }
       if (world.cargo > 0) {
-        return 'You delivered ' + world.delivered + ' of ' + target + ' and ' + world.cargo +
-          ' chunk(s) were still in the hold at the end. The hold takes ' + world.capacity +
-          ', so every trip to the hatch hands over at most that many.';
+        return 'You delivered ' + world.delivered + ' of ' + target + ', and ' + world.cargo +
+          ' chunk(s) were still in the hold at the end.';
       }
       if (!counts.move) return 'The drone never moved, so it could only work the tile it started on.';
-      return 'You delivered ' + world.delivered + ' of ' + target + '. The hold carries ' + world.capacity +
-        ' chunks, so the loop has to reach the hatch about ' + Math.ceil(target / world.capacity) + ' times.';
+      return 'You delivered ' + world.delivered + ' of ' + target + ' with the hold empty at the end.';
     }
 
     if (!counts.mine) return 'mine() never ran, so nothing was cut. A call needs the brackets: mine().';
     if (!counts.move) return 'The drone never moved, so it could only mine the one tile it started on.';
-    return 'You mined ' + world.mined + ' of ' + target + ' with ' + counts.mine +
-      ' mine() call(s). Each call takes exactly one chunk, so the loop has to run ' + target +
-      ' times — or use while True: and let the goal stop it.';
+    return 'You mined ' + world.mined + ' of ' + target + ' with ' + counts.mine + ' mine() call(s).';
+  }
+
+  // The nudge: point at the player's own code and the one change that unblocks it.
+  function nextStep(level, world, counts) {
+    const target = level.goal.count;
+    const mineLines = Object.keys(counts.mineByLine)
+      .map(Number)
+      .sort(function (a, b) { return a - b; });
+
+    if (level.goal.kind === 'delivered') {
+      if (!counts.unload) {
+        return 'Add an unload branch inside the loop, before the move: ' +
+          'elif get_entity() == Entities.Ship: with unload() under it. The hold can only empty on a hatch tile.';
+      }
+      if (world.cargo > 0) {
+        return 'The unload branch never ran on the lap that filled the hold. Put it before move() so it fires while the drone is still on the hatch tile.';
+      }
+      if (!counts.hatch) {
+        return 'The drone never stood on a hatch tile (the rocket column). Make its path cross that column.';
+      }
+      return 'Each pass over the hatch can hand over at most ' + world.capacity +
+        ' chunks, so about ' + Math.ceil(target / world.capacity) +
+        ' passes are needed and the drone made ' + counts.hatch + '.';
+    }
+
+    if (!counts.mine) {
+      return 'mine() never ran. Put it on its own line, indented under the loop, so each lap cuts a chunk.';
+    }
+    if (!counts.move) {
+      return 'Add move(North) after mine() so the next lap lands on fresh wreckage instead of re-cutting the same tile.';
+    }
+    if (mineLines.length > 1) {
+      const parts = mineLines.map(function (line) {
+        const n = counts.mineByLine[line];
+        return 'line ' + line + ' (' + n + ' call' + (n === 1 ? '' : 's') + ')';
+      });
+      return 'Your mine() calls come from ' + parts.join(' and ') + ' — that adds up to ' + counts.mine +
+        '. Each call is one chunk, so the loops together need to run ' + target +
+        ' times, or you can keep one loop of range(' + target + ').';
+    }
+    return 'All ' + counts.mine + ' mine() calls are on line ' + mineLines[0] +
+      '. Each call is one chunk, so that loop has to run ' + target +
+      ' times — or swap its count for while True: and let the goal stop it.';
   }
 
   function winLevel() {

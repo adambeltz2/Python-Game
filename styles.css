@@ -559,3 +559,4 @@ button.link {
 #hintMore.is-hidden { display: none; }
 
 .console .line.hint { color: var(--amber); }
+.console .line.nudge { color: var(--accent); }

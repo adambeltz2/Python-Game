@@ -555,6 +555,7 @@
           if (e instanceof PyError) throw e;
           throw new PyError(e && e.message ? e.message : 'The drone could not do that.', line);
         }
+        if (ctx.onAction) ctx.onAction(name, line);
         ctx.steps++;
         yield;
         return null;
@@ -761,7 +762,8 @@
       host: host,
       steps: 0,
       maxSteps: (opts && opts.maxSteps) || 150000,
-      depth: 0
+      depth: 0,
+      onAction: (opts && opts.onAction) || null
     };
 
     const globals = new Env(null);

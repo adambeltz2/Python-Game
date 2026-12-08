@@ -152,6 +152,18 @@ check('bad indent still explained', !badIndent.ok, badIndent.message);
 const loopErr = run('while True:\n    pass\n');
 check('runaway loop still caught', !loopErr.ok, loopErr.message);
 
+console.log('--- action attribution ---');
+{
+  const seen = [];
+  const host = { print: function () {}, query: function () { return 0; }, action: function () {} };
+  const gen = P.runProgram('for i in range(3):\n    mine()\n    move(North)\n', host, {
+    onAction: function (name, line) { seen.push(name + '@' + line); }
+  });
+  for (;;) { if (gen.next().done) break; }
+  check('interpreter reports the source line of every action',
+    seen.join(',') === 'mine@2,move@3,mine@2,move@3,mine@2,move@3', seen.join(','));
+}
+
 console.log('--- teaching ---');
 const hintSets = [...gameSrc.matchAll(/hints:\s*\[/g)].length;
 const lessons = [...gameSrc.matchAll(/lesson:\s*\{/g)].length;

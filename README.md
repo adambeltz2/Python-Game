@@ -4,7 +4,7 @@
 
 You come down on a dead colony world with a controller that only speaks Python. The lander is down, the cargo is scattered across the crater floor, and the only thing still running is that controller. You write the program; the scavenger obeys.
 
-**Play it: <https://adambeltz2.github.io/Python-Game/>** · **Current release: `v0.2.0`** — shown in the page footer, see [Versioning and releases](#versioning-and-releases)
+**Play it: <https://adambeltz2.github.io/Python-Game/>** · **Current release: `v0.2.1`** — shown in the page footer, see [Versioning and releases](#versioning-and-releases)
 
 ![Landfall: the crater field on the left, the Python editor and console on the right, with the release version in the footer](docs/screenshots/landfall-desktop.png)
 
@@ -38,12 +38,13 @@ Every job carries four layers of context, so the player is never looking at a qu
 
    ```
    What it did: 6 mine(), 6 move() — 12 of 160 actions used.
-   Why it fell short: You mined 6 of 12 with 6 mine() call(s). Each call takes
-   exactly one chunk, so the loop has to run 12 times — or use while True:
-   and let the goal stop it.
+   Why it fell short: You mined 6 of 12 with 6 mine() call(s).
+   Next step: Your mine() calls come from line 2 (3 calls) and line 6 (3 calls)
+   — that adds up to 6. Each call is one chunk, so the loops together need to
+   run 12 times, or you can keep one loop of range(12).
    ```
 
-   For the hold jobs it names the real cause instead: *"The hold still had 3 chunk(s) at the end and unload() was never called — it only works while the drone is standing on a hatch tile."*
+   The interpreter reports the source line of every action, so the nudge can point at the player's own code instead of the score. For the hold jobs it names the real cause instead — *"The hold still had 3 chunk(s) at the end, and unload() was never called"* — and then says which branch to add and where.
 4. **Three-step hints** — a nudge, then the shape of the answer, then the exact lines, revealed one at a time under *Stuck? Help in three steps*. Step three never spoils a job the player has not tried, and the full solution stays a single click away.
 
 ![Job 2: the brief, the open idea card, the field, and all three hint steps revealed](docs/screenshots/landfall-report.png)
@@ -238,6 +239,7 @@ It loads `interpreter.js` in a Node VM, extracts every level's `solution` and `s
 - a bad direction, a bad indent and a runaway loop are each explained rather than crashing;
 - every job declares an estimated time (they add up to 12 minutes);
 - every job has an idea card and three-step hints, with no stale single-hint text left behind;
+- the interpreter reports the source line of each action, so failure advice can name the player's own lines;
 - the page footer still carries a parseable release version.
 
 It also prints the action count used against the budget for each solution, which is the number to watch when you change a budget: it is the "did I make this job easier or harder" gauge. Run it after touching the interpreter, the rules, or a level.
@@ -255,7 +257,7 @@ There is no browser test suite. Before shipping a visual change, open the page a
 3. **Machines 2–6 are not built.** Turret Watch is next: it adds variables and `while`, and it is the test of whether the engine really is reusable.
 4. **Desktop only, on purpose.** The editor is cramped on a phone; the design targets a laptop.
 5. **The shared engine is not physically split out of `game.js` yet.** It is logically separate; the split is worth doing at machine 2, when there is a second caller to prove the boundary.
-6. **The run report reads the world, not the parse tree.** It can say *"the hold was still full and unload() was never called"*, but not *"your second loop only ran three times"*. Deeper advice needs the interpreter to expose per-line counts.
+6. **The nudge reads call sites, not control flow.** It can say your `mine()` calls came from lines 2 and 6, but not that a loop's `range(3)` is the number to change, and it cannot yet notice a loop that never runs at all. That needs the interpreter to report per-statement visits, not just per-action lines.
 
 ---
 
