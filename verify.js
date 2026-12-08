@@ -164,6 +164,20 @@ console.log('--- action attribution ---');
     seen.join(',') === 'mine@2,move@3,mine@2,move@3,mine@2,move@3', seen.join(','));
 }
 
+console.log('--- help ladder ---');
+{
+  check('failure help climbs one stage per attempt',
+    /state\.fails\+\+/.test(gameSrc) && /function stepQuestion/.test(gameSrc) &&
+    /function stepFocus/.test(gameSrc) && /function stepSuggestion/.test(gameSrc),
+    'three stages present');
+  check('the first failure asks a question, not the answer',
+    /'Question: ' \+ nextStep/.test(gameSrc) &&
+    /const stage = Math\.min\(wanted, state\.hintStep\)/.test(gameSrc),
+    'stage 0 prints a question and the hints cap the stage');
+  check('the job resets its failure count',
+    /state\.fails = 0;/.test(gameSrc), 'reset on load and on win');
+}
+
 console.log('--- teaching ---');
 const hintSets = [...gameSrc.matchAll(/hints:\s*\[/g)].length;
 const lessons = [...gameSrc.matchAll(/lesson:\s*\{/g)].length;

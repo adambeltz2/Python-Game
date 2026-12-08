@@ -174,6 +174,7 @@
     runner: null,
     speed: 6,
     hintStep: 0,
+    fails: 0,
     run: { mine: 0, move: 0, unload: 0, wait: 0, hatch: 0, mineByLine: {} },
     tileEls: [],
     completed: {},
@@ -486,8 +487,21 @@
 
     log('What it did: ' + actionSummary(counts) + ' — ' + state.world.actions + ' of ' +
       state.world.maxActions + ' actions used.', 'muted');
+    // Help ladder: question, then the evidence, then the change. The run report
+    // never gets ahead of the hints the player has opened.
+    state.fails++;
+    const wanted = Math.min(state.fails - 1, 2);
+    const stage = Math.min(wanted, state.hintStep);
+
     log('Why it fell short: ' + whyShort(level, state.world, counts), 'hint');
-    log('Next step: ' + nextStep(level, state.world, counts), 'nudge');
+    if (stage === 0) {
+      log('Question: ' + nextStep(level, state.world, counts, stage), 'nudge');
+    } else {
+      log('Next step: ' + nextStep(level, state.world, counts, stage), 'nudge');
+    }
+    if (stage < wanted) {
+      log('The next step is in the hints — open them when you want it.', 'muted');
+    }
     renderField();
   }
 
@@ -523,8 +537,99 @@
     return 'You mined ' + world.mined + ' of ' + target + ' with ' + counts.mine + ' mine() call(s).';
   }
 
-  // The nudge: point at the player's own code and the one change that unblocks it.
-  function nextStep(level, world, counts) {
+  /* The nudge escalates with the number of tries on this job:
+     0 = ask about their own code, 1 = show the evidence, 2 = name the change. */
+  function nextStep(level, world, counts, stage) {
+    if (stage <= 0) return stepQuestion(level, world, counts);
+    if (stage === 1) return stepFocus(level, world, counts);
+    return stepSuggestion(level, world, counts);
+  }
+
+  function mineLinesOf(counts) {
+    return Object.keys(counts.mineByLine)
+      .map(Number)
+      .sort(function (a, b) { return a - b; });
+  }
+
+  function mineLinePairs(counts) {
+    return mineLinesOf(counts).map(function (line) {
+      const n = counts.mineByLine[line];
+      return 'line ' + line + ' (' + n + ' call' + (n === 1 ? '' : 's') + ')';
+    });
+  }
+
+  function stepQuestion(level, world, counts) {
+    const target = level.goal.count;
+    const pairs = mineLinePairs(counts);
+
+    if (level.goal.kind === 'delivered') {
+      if (!counts.unload) {
+        return 'The hold ended with ' + world.cargo +
+          ' chunk(s) still in it. Which command empties the hold, and what must the drone be standing on when it runs?';
+      }
+      if (world.cargo > 0) {
+        return 'unload() ran, but the hold still had ' + world.cargo +
+          ' chunk(s) at the end. On the lap that fills the hold, does your unload line run before or after the move?';
+      }
+      if (!counts.hatch) {
+        return 'The drone never stood on a hatch tile. Look at the field: does the path your move() calls trace cross the rocket column?';
+      }
+      return 'The hold emptied each trip, so capacity (' + world.capacity + ') is the limit. ' +
+        'How many passes over the hatch do ' + target + ' chunks need, and how many did the drone make?';
+    }
+
+    if (!counts.mine) {
+      return 'Nothing was cut. Is mine() spelled the way the cheat sheet shows it, and is it indented under the loop?';
+    }
+    if (!counts.move) {
+      return 'The drone never moved, so every lap found the same tile. What should happen after mine() so the next lap finds fresh wreckage?';
+    }
+    if (pairs.length > 1) {
+      return 'Your mine() calls come from ' + pairs.join(' and ') +
+        '. The job needs ' + target + ' chunks, and one call cuts one chunk. ' +
+        'What would make the total ' + target + '?';
+    }
+    return 'All ' + counts.mine + ' of your mine() calls are on line ' + mineLinesOf(counts)[0] +
+      ', so that line ran ' + counts.mine + ' times. The job needs ' + target +
+      '. What decides how many laps that loop makes?';
+  }
+
+  function stepFocus(level, world, counts) {
+    const target = level.goal.count;
+    const pairs = mineLinePairs(counts);
+
+    if (level.goal.kind === 'delivered') {
+      if (!counts.unload) {
+        return 'The hold held ' + world.cargo + ' chunk(s) at the end, and unload() never ran once.' +
+          (counts.hatch ? ' The drone reached the hatch ' + counts.hatch +
+            ' time(s), but no line empties the hold there.' : '');
+      }
+      if (world.cargo > 0) {
+        return 'unload() ran, and the hold still had ' + world.cargo +
+          ' chunk(s): the laps that fill it come after the last hatch visit.';
+      }
+      if (!counts.hatch) {
+        return 'The drone never landed on a hatch tile (the rocket column), so unload() could never fire.';
+      }
+      return 'Capacity is ' + world.capacity + ' chunks per trip, so ' + target + ' needs about ' +
+        Math.ceil(target / world.capacity) + ' passes. The drone made ' + counts.hatch + '.';
+    }
+
+    if (!counts.mine) {
+      return 'No mine() call ran at all. Check the name and the indentation of the line you meant to cut with.';
+    }
+    if (!counts.move) {
+      return 'All ' + counts.mine + ' mine() calls hit the same tile; the drone never moved.';
+    }
+    if (pairs.length > 1) {
+      return 'Your calls came from ' + pairs.join(' and ') + ': ' + counts.mine + ' calls, ' + target +
+        ' needed. Each call is one chunk, so the two loops together need ' + target + ' laps.';
+    }
+    return 'All ' + counts.mine + ' calls are on one line. The job needs ' + target +
+      ', so that loop has to run ' + target + ' times.';
+  }
+
+  function stepSuggestion(level, world, counts) {
     const target = level.goal.count;
     const mineLines = Object.keys(counts.mineByLine)
       .map(Number)
@@ -539,7 +644,7 @@
         return 'The unload branch never ran on the lap that filled the hold. Put it before move() so it fires while the drone is still on the hatch tile.';
       }
       if (!counts.hatch) {
-        return 'The drone never stood on a hatch tile (the rocket column). Make its path cross that column.';
+        return 'Move the drone across the rocket column: the hatch runs down the whole column, so a path that turns before it never reaches one.';
       }
       return 'Each pass over the hatch can hand over at most ' + world.capacity +
         ' chunks, so about ' + Math.ceil(target / world.capacity) +
@@ -569,6 +674,7 @@
   function winLevel() {
     stopRun();
     const level = LEVELS[state.levelIndex];
+    state.fails = 0;
     state.completed[state.levelIndex] = true;
     save();
     renderTabs();
@@ -664,6 +770,7 @@
   function loadLevel(index) {
     stopRun();
     state.levelIndex = index;
+    state.fails = 0;
     const level = LEVELS[index];
 
     els.title.textContent = (index + 1) + '. ' + level.title;

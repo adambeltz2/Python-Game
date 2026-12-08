@@ -4,7 +4,7 @@
 
 You come down on a dead colony world with a controller that only speaks Python. The lander is down, the cargo is scattered across the crater floor, and the only thing still running is that controller. You write the program; the scavenger obeys.
 
-**Play it: <https://adambeltz2.github.io/Python-Game/>** · **Current release: `v0.2.1`** — shown in the page footer, see [Versioning and releases](#versioning-and-releases)
+**Play it: <https://adambeltz2.github.io/Python-Game/>** · **Current release: `v0.2.2`** — shown in the page footer, see [Versioning and releases](#versioning-and-releases)
 
 ![Landfall: the crater field on the left, the Python editor and console on the right, with the release version in the footer](docs/screenshots/landfall-desktop.png)
 
@@ -34,17 +34,31 @@ Every job carries four layers of context, so the player is never looking at a qu
 
 1. **The brief** — what the machine has to do and why it matters in the fiction.
 2. **The idea card** — the one Python concept this job introduces, in a sentence, with a two-line example. It is open by default above the field: *"for repeats an indented block… One lap here mines one chunk, so the loop count is your quota, not the size of the crater."*
-3. **The run report** — after every attempt, the console says what the program actually did and why it fell short, in terms of the player's own code:
+3. **The run report escalates** — after every attempt the console says what the program actually did and why it fell short, in terms of the player's own code. The help that follows climbs one step per failed attempt on the same job, and it never gets ahead of the hints the player has opened:
 
+   **First failure — a question, not the answer:**
    ```
    What it did: 6 mine(), 6 move() — 12 of 160 actions used.
    Why it fell short: You mined 6 of 12 with 6 mine() call(s).
+   Question: Your mine() calls come from line 2 (3 calls) and line 6 (3 calls).
+   The job needs 12 chunks, and one call cuts one chunk. What would make the
+   total 12?
+   ```
+
+   **Second failure — the evidence, still no fix:**
+   ```
+   Next step: Your calls came from line 2 (3 calls) and line 6 (3 calls): 6
+   calls, 12 needed. Each call is one chunk, so the two loops together need 12 laps.
+   ```
+
+   **Third failure — the change to make:**
+   ```
    Next step: Your mine() calls come from line 2 (3 calls) and line 6 (3 calls)
    — that adds up to 6. Each call is one chunk, so the loops together need to
    run 12 times, or you can keep one loop of range(12).
    ```
 
-   The interpreter reports the source line of every action, so the nudge can point at the player's own code instead of the score. For the hold jobs it names the real cause instead — *"The hold still had 3 chunk(s) at the end, and unload() was never called"* — and then says which branch to add and where.
+   The interpreter reports the source line of every action, so the help can point at the player's own code instead of the score. If the report would say more than the opened hints, it says so instead: *"The next step is in the hints — open them when you want it."* For the hold jobs the question is about the missing branch: *"The hold ended with 3 chunk(s) still in it. Which command empties the hold, and what must the drone be standing on when it runs?"*
 4. **Three-step hints** — a nudge, then the shape of the answer, then the exact lines, revealed one at a time under *Stuck? Help in three steps*. Step three never spoils a job the player has not tried, and the full solution stays a single click away.
 
 ![Job 2: the brief, the open idea card, the field, and all three hint steps revealed](docs/screenshots/landfall-report.png)
@@ -59,7 +73,7 @@ A job is a field, a quota and a charge budget. You write the program, press Run,
 
 | A job landing | A failure that explains itself |
 | --- | --- |
-| ![Job 5 complete: 20 of 20 delivered, next job teased](docs/screenshots/landfall-win.png) | ![A six-lap program on job 2 that mined 6 of 12, with the console explaining what it did and why it fell short](docs/screenshots/landfall-error.png) |
+| ![Job 5 complete: 20 of 20 delivered, next job teased](docs/screenshots/landfall-win.png) | ![A six-lap program on job 2 that mined 6 of 12, with the console explaining what it did; this shot is the third failed attempt, so the report names the change to make](docs/screenshots/landfall-error.png) |
 
 The right-hand panel is the report after a short run: it counts the calls the program made, then names the one reason it stopped short. Syntax and rule errors name the line in plain English, never a stack trace. Both screenshots are of the live page at 1440 × 900.
 
@@ -240,6 +254,7 @@ It loads `interpreter.js` in a Node VM, extracts every level's `solution` and `s
 - every job declares an estimated time (they add up to 12 minutes);
 - every job has an idea card and three-step hints, with no stale single-hint text left behind;
 - the interpreter reports the source line of each action, so failure advice can name the player's own lines;
+- the failure help has three escalating stages and stays behind the hints;
 - the page footer still carries a parseable release version.
 
 It also prints the action count used against the budget for each solution, which is the number to watch when you change a budget: it is the "did I make this job easier or harder" gauge. Run it after touching the interpreter, the rules, or a level.
