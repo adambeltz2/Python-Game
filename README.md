@@ -1,1 +1,184 @@
-# Python-Game
+# Landfall
+
+*A browser game that teaches Python by making you program the machines of a small colony you are rebuilding.*
+
+You come down on a dead colony world with a controller that only speaks Python. The lander is down, the cargo is scattered across the crater floor, and the only thing still running is that controller. You write the program; the scavenger obeys.
+
+**Play it: <https://adambeltz2.github.io/Python-Game/>** *(one setting to enable — see [Deploying](#deploying))*
+
+Machine 1 of 6 is built and playable: five jobs, a real editor, a Python interpreter that runs entirely in the browser, saved code per job and saved progress. Machines 2–6 are designed but not written; [`DESIGN.md`](DESIGN.md) is the brief.
+
+No install, no build, no dependencies, no server, no network requests at runtime. Open `index.html` and play.
+
+---
+
+## The five jobs
+
+| # | Job | Teaches | New idea |
+| --- | --- | --- | --- |
+| 1 | Meet your scavenger | A call is a name plus brackets; it does something | `mine()` |
+| 2 | Sweep the crater | Repeating a lap instead of writing it out | `for … in range()`, `move()` |
+| 3 | Look before you cut | Asking the world a question before acting | `get_entity()`, `if` |
+| 4 | The hold fills up | The hold is finite, so delivery is part of the loop | `get_cargo()`, `unload()`, `elif` |
+| 5 | Strip the whole crater | Two loops nested, moving through a 2-D space | `while True:` inside `for` |
+
+Each job opens with working or almost-working code in the editor, so the first instruction is always "press Run". Nothing is lost on a failed run and **Show solution** is one click away.
+
+**Controls:** Run (or `Ctrl`/`⌘` + `Enter`), Stop, Reset field, a speed slider, Tab to indent four spaces, Enter after a `:` to auto-indent. The **Machine & Python cheat sheet** under the console lists every verb and sensor.
+
+---
+
+## Run it locally
+
+Open `index.html` in a browser. That is the whole install.
+
+If you prefer a server (or you are testing something that dislikes `file://`):
+
+```bash
+python3 -m http.server 8000
+# then open http://localhost:8000
+```
+
+## Deploying
+
+The repository is a plain static site: `index.html` sits at the root and every path is relative, so GitHub Pages serves it as-is, subfolder URLs included.
+
+1. **Settings → Pages → Build and deployment**
+2. **Source:** *Deploy from a branch*
+3. **Branch:** `main`, folder `/ (root)` → **Save**
+
+The site then lives at `https://<owner>.github.io/Python-Game/`. Any other static host works the same way. No build step, no workflow, no bundler.
+
+---
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `index.html` | The page shell. Loads the stylesheet, then `interpreter.js`, then `game.js`. Every element the game wires up is here, with an `id`. |
+| `styles.css` | The dark "space" theme: layout, the grid field, tiles, editor, console. |
+| `interpreter.js` | The Python interpreter: tokenizer → parser → generator-based evaluator. Exposes `window.PyFarm`. Does not know the game exists. |
+| `game.js` | Everything game-specific: the five jobs, the world rules, the rendering, the run loop, the editor behaviour, storage. One IIFE, no exports. |
+| `verify.js` | Node script that replays every job's solution and starter through the real interpreter and asserts the result. See [Checking your work](#checking-your-work). |
+| `DESIGN.md` | The design brief: the frame, the six machines, the teaching rules, what is built and what is next. |
+
+Load order matters: `interpreter.js` defines `window.PyFarm` and `game.js` reads it at its top (`const P = window.PyFarm`). Both are plain `<script>` tags, not modules — which is why the game runs from a double-clicked file.
+
+---
+
+## How it fits together
+
+**`interpreter.js`** parses and runs a teaching-sized subset of Python: numbers, strings, `True/False/None`, variables, `+ - * / // %` with `+=`-style assignment, comparisons, `and/or/not`, `if/elif/else`, `while`, `for … in range()`, `def` with parameters and `return`, `break/continue/pass`, and `#` comments. It also accepts list literals, which the later machines will need.
+
+The key design decision: **execution is a generator that yields once per game action.** The interpreter has no clock and no timers; it hands control back to the page on every `move()`, `mine()`, `unload()` or `wait()`, and waits to be resumed. That is what lets the game animate one action at a time at any speed, and it is reusable by every future machine unchanged.
+
+Public API:
+
+```js
+const gen = PyFarm.runProgram(source, host, { maxSteps: 150000 }); // generator
+gen.next(); // runs until the next action, finishes ({done:true}), or throws PyFarm.PyError
+```
+
+`host` is how the program touches the world:
+
+```js
+host = {
+  print(text),   // console line
+  query(name),   // -> value, for can_mine/get_entity/get_pos_*/get_cargo/get_capacity
+  action(name, args) // performs one world action; throws to report a rule violation
+}
+```
+
+Errors are `PyFarm.PyError` with a `pyLine`, and messages are written in plain English — never a stack trace. The run loop prefixes them with `Line N:`.
+
+**`game.js`** is the game itself. The important parts:
+
+- `LEVELS` — the five jobs. Each is a plain object:
+
+  ```js
+  {
+    title, brief,        // shown in the left panel (brief may contain HTML)
+    goal: { kind: 'mined' | 'delivered', count: 12 },
+    width, height, start: {x, y},
+    salvageRegrow,       // ticks until a mined tile refills
+    capacity,            // how many chunks the hold takes
+    maxActions,          // the charge budget: actions allowed per run
+    shipColumn,          // optional: which column is the lander hatch
+    starter,             // code the editor opens with
+    solution,            // the "Show solution" code
+    hint,                // the one hint panel
+    setup(world)         // fills the tiles
+  }
+  ```
+
+- `host` — the five verbs and six sensors, implemented against the world state.
+- The run loop: `run()` resets the world, builds a generator, and `requestAnimationFrame` calls `step()`, which advances `state.speed` actions per frame. The goal is checked every frame, so a program can win mid-run (which is why `while True:` is a legitimate answer to most jobs). When the generator ends without the goal, `endRun` prints what actually happened — "Delivered 4 of 6 needed" — instead of "you failed".
+- The editor: line-number gutter kept in sync with scroll, no soft wrapping (long lines scroll sideways so the gutter stays true), Tab inserts four spaces, Enter after a `:` auto-indents one level deeper, `Ctrl/Cmd+Enter` runs.
+- Storage: `localStorage` under the key `deepsalvage`, holding `{ completed: {levelIndex: true}, code: {levelIndex: "source"} }`. Both read and write are wrapped in `try/catch`, so private mode degrades to "no save" rather than a broken page.
+
+### World rules (machine 1)
+
+- The grid **wraps** at the edges in all four directions.
+- Every action costs 1 from the charge budget (`maxActions`). Exceeding it throws: "The drone ran out of charge after N actions."
+- `mine()` on a wreckage tile with room in the hold: the tile empties, `refillAt = tick + salvageRegrow`, `cargo++`, `mined++`. Otherwise it does nothing (still costs a tick).
+- `unload()` on a hatch tile with a non-empty hold: `delivered += cargo`, `cargo = 0`.
+- The world is rebuilt from the level every time you press Run, so a bad run costs nothing.
+- `get_entity()` returns the strings `'Salvage'`, `'Ship'`, or `null`; the player sees them as `Entities.Salvage` / `Entities.Ship`.
+
+### Adding a verb or sensor
+
+Three places, in this order:
+
+1. `BUILTIN_NAMES` and the `callBuiltin` switch in `interpreter.js` — route queries to `ctx.host.query(name)` and actions through `ctx.host.action(name, args)` followed by `yield`.
+2. The `host` object in `game.js` — implement the behaviour.
+3. `CHEAT` in `game.js` — one row of the in-game cheat sheet, in the game's voice.
+
+Adding a job is just another object in `LEVELS`. Adding a whole new machine is a new rules file with its own `host`, its own renderer and its own `LEVELS` — the interpreter and editor are meant to be shared.
+
+---
+
+## Naming that is load-bearing
+
+The entity strings `'Salvage'` and `'Ship'` are not decoration: they are compared in level `setup` functions, in the rules, in CSS class names (`.tile.salvage`, `.tile.ship`), and typed by players as `Entities.Salvage` / `Entities.Ship`. If you rename them for the fiction, change all of those together, or players' programs will silently stop working. (Renaming the `localStorage` key `deepsalvage` is safe — it only forgets old saves.)
+
+---
+
+## Checking your work
+
+```bash
+node verify.js
+```
+
+It loads `interpreter.js` in a Node VM, extracts every level's `solution` and `starter` straight out of `game.js`, replays the world rules, and asserts:
+
+- each solution wins in the level's own budget;
+- each starter does **not** win (except job 1, whose starter is already the answer — the point there is pressing Run);
+- an unknown function is rejected, and the old farm actions no longer exist;
+- a bad direction, a bad indent and a runaway loop are each explained rather than crashing.
+
+It also prints the action count used against the budget for each solution, which is the number to watch when you change a budget: it is the "did I make this job easier or harder" gauge. Run it after touching the interpreter, the rules, or a level.
+
+Current result: all checks pass, with solutions landing at 1/10, 23/160, 22/200, 19/120 and 210/400 actions.
+
+There is no browser test suite. Before shipping a visual change, open the page and look at it.
+
+---
+
+## What is not built yet
+
+1. **No landing-site hub.** Progress is a row of job tabs; the design calls for a crater cross-section with six machine sockets as the menu and the progress bar. See `DESIGN.md`.
+2. **No per-job stars or efficiency reward.** Budgets exist and are enforced, but clearing under a tight budget is not recorded.
+3. **No three-step hints.** Each job has one hint. The design promises a nudge, a half-written answer, then the exact lines.
+4. **Machines 2–6 are not built.** Turret Watch is next: it adds variables and `while`, and it is the test of whether the engine really is reusable.
+5. **Desktop only, on purpose.** The editor is cramped on a phone; the design targets a laptop.
+6. **The shared engine is not physically split out of `game.js` yet.** It is logically separate; the split is worth doing at machine 2, when there is a second caller to prove the boundary.
+
+---
+
+## Conventions
+
+- No build step, no dependencies, no framework. Keep it that way.
+- Plain `<script>` tags in `index.html`, `interpreter.js` first.
+- `game.js` and `interpreter.js` are wrapped in IIFEs and expose only `window.PyFarm` (plus the DOM). Don't leak globals.
+- Copy is in the fiction's voice: the lander's controller only speaks Python, the handbook is written by a dead colony engineer, and errors are phrased as the machine talking back to you. Keep new text in that voice, and keep error messages literal about what went wrong.
+- Nothing is lost on a failed run, and a solution is always one click away. Don't add lives, timers or hint currency.

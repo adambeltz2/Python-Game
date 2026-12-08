@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Landfall — learn Python by building your own machines</title>
+<meta name="description" content="Landfall is a small browser game that teaches Python: you program a scavenger drone to strip a crashed colony's crater for parts." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9B%B0%EF%B8%8F%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">🛰️</div>
+    <div>
+      <h1>Landfall</h1>
+      <p>You land, you build, you learn Python</p>
+    </div>
+  </div>
+  <nav class="levels" id="levelTabs" aria-label="Levels"></nav>
+</header>
+
+<main>
+  <section class="panel">
+    <h2 id="levelTitle">1. Meet your scavenger</h2>
+    <p class="brief" id="brief"></p>
+
+    <div class="goal-row">
+      <span class="goal" id="progress">Wreckage: 0 / 1</span>
+      <div class="progressbar"><i id="bar"></i></div>
+    </div>
+
+    <div class="field-wrap">
+      <div class="field" id="field"></div>
+      <div class="win hidden" id="win">
+        <div class="win-card">
+          <div class="win-emoji">🌟</div>
+          <h3 id="winTitle">Wreck cleared!</h3>
+          <p id="winText"></p>
+          <div class="win-actions">
+            <button id="winNext" class="primary" data-target="1">Next job →</button>
+            <button id="winStay" class="ghost">Stay here</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-stats" id="stats"></div>
+
+    <details class="hint">
+      <summary>Need a hint?</summary>
+      <div id="hintBody"></div>
+    </details>
+  </section>
+
+  <section class="panel code-panel">
+    <div class="editor-head">
+      <span class="dot red"></span>
+      <span class="dot amber"></span>
+      <span class="dot green"></span>
+      <span class="filename">scavenger.py</span>
+    </div>
+
+    <div class="editor-wrap">
+      <div class="gutter"><div class="gutter-inner" id="gutterInner">1</div></div>
+      <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"
+        wrap="off" aria-label="Your Python program"></textarea>
+    </div>
+
+    <div class="controls">
+      <button id="runBtn" class="primary">▶ Run</button>
+      <button id="stopBtn" class="ghost">■ Stop</button>
+      <button id="resetBtn" class="ghost">↺ Reset field</button>
+      <label class="speed">Speed
+        <input id="speed" type="range" min="1" max="30" value="6" />
+        <span id="speedLabel">6</span>
+      </label>
+      <button id="solutionBtn" class="link">Show solution</button>
+    </div>
+
+    <div class="console" id="console" aria-live="polite"></div>
+
+    <details class="cheatsheet">
+      <summary>Machine &amp; Python cheat sheet</summary>
+      <div class="cheat" id="cheat"></div>
+    </details>
+  </section>
+</main>
+
+<script src="interpreter.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
