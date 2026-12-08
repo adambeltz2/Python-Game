@@ -4,7 +4,7 @@
 
 You come down on a dead colony world with a controller that only speaks Python. The lander is down, the cargo is scattered across the crater floor, and the only thing still running is that controller. You write the program; the scavenger obeys.
 
-**Play it: <https://adambeltz2.github.io/Python-Game/>** · **Current release: `v0.1.0`** — shown in the page footer, see [Versioning and releases](#versioning-and-releases)
+**Play it: <https://adambeltz2.github.io/Python-Game/>** · **Current release: `v0.1.1`** — shown in the page footer, see [Versioning and releases](#versioning-and-releases)
 
 ![Landfall: the crater field on the left, the Python editor and console on the right, with the release version in the footer](docs/screenshots/landfall-desktop.png)
 
@@ -16,13 +16,15 @@ No install, no build, no dependencies, no server, no network requests at runtime
 
 ## The five jobs
 
-| # | Job | Teaches | New idea |
-| --- | --- | --- | --- |
-| 1 | Meet your scavenger | A call is a name plus brackets; it does something | `mine()` |
-| 2 | Sweep the crater | Repeating a lap instead of writing it out | `for … in range()`, `move()` |
-| 3 | Look before you cut | Asking the world a question before acting | `get_entity()`, `if` |
-| 4 | The hold fills up | The hold is finite, so delivery is part of the loop | `get_cargo()`, `unload()`, `elif` |
-| 5 | Strip the whole crater | Two loops nested, moving through a 2-D space | `while True:` inside `for` |
+| # | Job | Teaches | New idea | ≈ Time |
+| --- | --- | --- | --- | --- |
+| 1 | Meet your scavenger | A call is a name plus brackets; it does something | `mine()` | ~1 min |
+| 2 | Sweep the crater | Repeating a lap instead of writing it out | `for … in range()`, `move()` | ~2 min |
+| 3 | Look before you cut | Asking the world a question before acting | `get_entity()`, `if` | ~2 min |
+| 4 | The hold fills up | The hold is finite, so delivery is part of the loop | `get_cargo()`, `unload()`, `elif` | ~3 min |
+| 5 | Strip the whole crater | Two loops nested, moving through a 2-D space | `while True:` inside `for` | ~4 min |
+
+**About those times:** roughly **12 minutes for the whole machine** on a first attempt — reading the brief, writing the code, watching a couple of runs — which matches the design's 5–12 minute target per machine. People who have written a loop before finish in half that, and someone reading every brief twice will take longer. There is no clock and no penalty for a slow attempt: the estimate is for planning a sitting, not pressure. Each job shows its own estimate beside the title, and the console repeats it when the job loads.
 
 Each job opens with working or almost-working code in the editor, so the first instruction is always "press Run". Nothing is lost on a failed run and **Show solution** is one click away.
 
@@ -37,6 +39,28 @@ A job is a field, a quota and a charge budget. You write the program, press Run,
 | ![Job 5 complete: 20 of 20 delivered, next job teased](docs/screenshots/landfall-win.png) | ![An indentation error reported as \"Line 2: I expected an indented block (4 spaces) under this line.\"](docs/screenshots/landfall-error.png) |
 
 Errors name the line and say what went wrong in plain English, never a stack trace — both screenshots above are of the live page at 1440 × 900.
+
+## Where your work is saved
+
+Everything stays **in the browser you are playing in**. The game makes no network requests at runtime, sets no cookies and sends nothing anywhere: no account, no analytics, no server-side save.
+
+- **Where:** `localStorage`, one key per origin — `deepsalvage`.
+- **What:** the code you have typed for each job, and which jobs you have completed. Nothing else.
+- **How much:** a fully played five-job save measured at **588 bytes**, far inside the ~5 MB browsers give an origin.
+- **When:** on every keystroke in the editor, when you load the solution, and when a job completes.
+- **Per origin, not per person:** `https://adambeltz2.github.io/Python-Game/`, a local `http://localhost:8000` copy and a copy opened from `file://` each keep their own save. Another browser or another computer starts fresh.
+- **Private or incognito windows:** reads and writes are wrapped in `try/catch`, so the game plays normally but forgets when the tab closes.
+- **Clearing it:** the browser's site-data settings, or DevTools → Application → Local Storage → delete `deepsalvage`. There is deliberately no in-game reset button — nothing is lost by playing, so there is nothing to recover from.
+- **Across releases:** MINOR and PATCH releases keep the same key and shape, so your programs survive upgrades. A MAJOR release (see [Versioning and releases](#versioning-and-releases)) is the one allowed to change or ignore old saves.
+
+The footer states the short version on the page itself: *"Your programs and progress are saved in this browser only…"* The shape is one object:
+
+```json
+{
+  "completed": { "0": true, "4": true },
+  "code": { "0": "mine()\n", "4": "while True:\n    ..." }
+}
+```
 
 ---
 
@@ -131,7 +155,7 @@ Errors are `PyFarm.PyError` with a `pyLine`, and messages are written in plain E
 
   ```js
   {
-    title, brief,        // shown in the left panel (brief may contain HTML)
+    title, minutes, brief, // shown in the left panel (minutes fills the time pill; brief may contain HTML)
     goal: { kind: 'mined' | 'delivered', count: 12 },
     width, height, start: {x, y},
     salvageRegrow,       // ticks until a mined tile refills
@@ -188,7 +212,9 @@ It loads `interpreter.js` in a Node VM, extracts every level's `solution` and `s
 - each solution wins in the level's own budget;
 - each starter does **not** win (except job 1, whose starter is already the answer — the point there is pressing Run);
 - an unknown function is rejected, and the old farm actions no longer exist;
-- a bad direction, a bad indent and a runaway loop are each explained rather than crashing.
+- a bad direction, a bad indent and a runaway loop are each explained rather than crashing;
+- every job declares an estimated time (they add up to 12 minutes);
+- the page footer still carries a parseable release version.
 
 It also prints the action count used against the budget for each solution, which is the number to watch when you change a budget: it is the "did I make this job easier or harder" gauge. Run it after touching the interpreter, the rules, or a level.
 

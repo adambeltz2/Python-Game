@@ -152,6 +152,13 @@ check('bad indent still explained', !badIndent.ok, badIndent.message);
 const loopErr = run('while True:\n    pass\n');
 check('runaway loop still caught', !loopErr.ok, loopErr.message);
 
+console.log('--- lesson times ---');
+const minutes = [...gameSrc.matchAll(/minutes:\s*(\d+)/g)].map(m => Number(m[1]));
+check('every job shows an estimated time', minutes.length === 5 && minutes.every(m => m > 0),
+  minutes.length
+    ? minutes.join(' + ') + ' min (total ' + minutes.reduce((a, b) => a + b, 0) + ' min)'
+    : 'none declared');
+
 console.log('--- release ---');
 const page = fs.readFileSync(path + 'index.html', 'utf8');
 const versionMatch = /id="appVersion"[^>]*>v?(\d+\.\d+\.\d+)</.exec(page);

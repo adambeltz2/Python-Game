@@ -23,7 +23,10 @@
 
 <main>
   <section class="panel">
-    <h2 id="levelTitle">1. Meet your scavenger</h2>
+    <div class="panel-head">
+      <h2 id="levelTitle">1. Meet your scavenger</h2>
+      <span class="level-time" id="levelTime" title="Roughly how long this job takes on a first attempt">≈ 1 min</span>
+    </div>
     <p class="brief" id="brief"></p>
 
     <div class="goal-row">
@@ -94,9 +97,10 @@
     <span class="footer-meta">
       <a href="https://github.com/adambeltz2/Python-Game" rel="noopener">source</a>
       <a href="https://github.com/adambeltz2/Python-Game/releases" rel="noopener">releases</a>
-      <span class="version" id="appVersion" title="Release version">v0.1.0</span>
+      <span class="version" id="appVersion" title="Release version">v0.1.1</span>
     </span>
   </div>
+  <p class="footer-note">Your programs and progress are saved in this browser only, under <code>localStorage["deepsalvage"]</code> — nothing is sent anywhere. Private mode or cleared site data means no save.</p>
 </footer>
 
 <script src="interpreter.js"></script>

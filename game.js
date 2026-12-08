@@ -23,6 +23,7 @@
   const LEVELS = [
     {
       title: 'Meet your scavenger',
+      minutes: 1,
       brief: 'Your lander is down and its cargo is scattered across the crater floor. <code>mine()</code> is a function call: it tells the scavenger to break the wreckage under it apart and stow it. Press <strong>Run</strong> and watch.',
       goal: { kind: 'mined', count: 1 },
       width: 3, height: 3, start: { x: 1, y: 1 },
@@ -35,6 +36,7 @@
 
     {
       title: 'Sweep the crater',
+      minutes: 2,
       brief: 'Wreckage drifts back into empty tiles after a few ticks, so the trick is to keep moving. A <code>for</code> loop repeats lines for you, and the crater wraps around at the edges — one lap is <code>mine()</code> then <code>move(North)</code>.',
       goal: { kind: 'mined', count: 12 },
       width: 4, height: 4, start: { x: 0, y: 0 },
@@ -47,6 +49,7 @@
 
     {
       title: 'Look before you cut',
+      minutes: 2,
       brief: 'Some of these tiles have already been stripped bare, and cutting nothing wastes a turn. <code>get_entity()</code> reports what is under the drone, and <code>if</code> only runs the indented lines when the answer matches.',
       goal: { kind: 'mined', count: 8 },
       width: 4, height: 4, start: { x: 0, y: 0 },
@@ -63,6 +66,7 @@
 
     {
       title: 'The hold fills up',
+      minutes: 3,
       brief: 'The hold only takes <strong>3</strong> chunks, and the lander sits in the left-hand column with its cargo hatch open. <code>get_cargo()</code> says how full you are, and <code>unload()</code> hands the whole haul over while you are standing on a hatch tile. Wreckage left in the hold does not count — only what you get back to the lander.',
       goal: { kind: 'delivered', count: 6 },
       width: 5, height: 3, start: { x: 1, y: 1 },
@@ -75,6 +79,7 @@
 
     {
       title: 'Strip the whole crater',
+      minutes: 4,
       brief: 'The finale: the whole 5×5 crater floor, a hold of <strong>5</strong> chunks, and the lander hatch waiting in the left-hand column. Sweep one column with an inner loop, step east, and start again. Mine, unload at the hatch, keep sweeping.',
       goal: { kind: 'delivered', count: 20 },
       width: 5, height: 5, start: { x: 1, y: 2 },
@@ -525,6 +530,7 @@
     const level = LEVELS[index];
 
     els.title.textContent = (index + 1) + '. ' + level.title;
+    els.levelTime.textContent = '≈ ' + level.minutes + ' min';
     els.brief.innerHTML = level.brief;
     els.hintBody.innerHTML = level.hint;
     els.editor.value = state.code[index] != null ? state.code[index] : level.starter;
@@ -534,7 +540,8 @@
     clearConsole();
     log('Job ' + (index + 1) + ': ' + level.title, 'muted');
     log('Goal: ' + (level.goal.kind === 'delivered' ? 'deliver ' : 'mine ') +
-      level.goal.count + ' salvage within ' + level.maxActions + ' actions.', 'muted');
+      level.goal.count + ' salvage within ' + level.maxActions + ' actions — roughly ' +
+      level.minutes + ' min on a first attempt.', 'muted');
   }
 
   function buildCheatSheet() {
@@ -571,6 +578,7 @@
     els = {
       field: document.getElementById('field'),
       title: document.getElementById('levelTitle'),
+      levelTime: document.getElementById('levelTime'),
       brief: document.getElementById('brief'),
       progress: document.getElementById('progress'),
       bar: document.getElementById('bar'),
