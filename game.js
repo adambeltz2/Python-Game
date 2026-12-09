@@ -487,11 +487,12 @@
 
     log('What it did: ' + actionSummary(counts) + ' — ' + state.world.actions + ' of ' +
       state.world.maxActions + ' actions used.', 'muted');
-    // Help ladder: question, then the evidence, then the change. The run report
-    // never gets ahead of the hints the player has opened.
+    // Help ladder: question, then the evidence, then the change. The first two
+    // stages never get ahead of the hints the player has opened, but the third
+    // attempt unlocks the change on its own so a stuck player still moves on.
     state.fails++;
     const wanted = Math.min(state.fails - 1, 2);
-    const stage = Math.min(wanted, state.hintStep);
+    const stage = wanted === 2 ? 2 : Math.min(wanted, state.hintStep);
 
     log('Why it fell short: ' + whyShort(level, state.world, counts), 'hint');
     if (stage === 0) {
@@ -499,8 +500,8 @@
     } else {
       log('Next step: ' + nextStep(level, state.world, counts, stage), 'nudge');
     }
-    if (stage < wanted) {
-      log('The next step is in the hints — open them when you want it.', 'muted');
+    if (wanted < 2 && stage < wanted) {
+      log('The hints have this next step too — open them when you want it.', 'muted');
     }
     renderField();
   }

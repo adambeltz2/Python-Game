@@ -172,8 +172,12 @@ console.log('--- help ladder ---');
     'three stages present');
   check('the first failure asks a question, not the answer',
     /'Question: ' \+ nextStep/.test(gameSrc) &&
-    /const stage = Math\.min\(wanted, state\.hintStep\)/.test(gameSrc),
-    'stage 0 prints a question and the hints cap the stage');
+    /wanted === 2 \? 2 : Math\.min\(wanted, state\.hintStep\)/.test(gameSrc),
+    'stage 0 prints a question and only stages 1-2 wait for the hints');
+  check('the third failure names the change with the hints still closed',
+    /const stage = wanted === 2 \? 2 :/.test(gameSrc) &&
+    /The hints have this next step too/.test(gameSrc),
+    'stage 2 unlocks on the third try; the hint line is guidance, not a lock');
   check('the job resets its failure count',
     /state\.fails = 0;/.test(gameSrc), 'reset on load and on win');
 }

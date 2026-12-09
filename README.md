@@ -4,7 +4,7 @@
 
 You come down on a dead colony world with a controller that only speaks Python. The lander is down, the cargo is scattered across the crater floor, and the only thing still running is that controller. You write the program; the scavenger obeys.
 
-**Play it: <https://adambeltz2.github.io/Python-Game/>** · **Current release: `v0.2.2`** — shown in the page footer, see [Versioning and releases](#versioning-and-releases)
+**Play it: <https://adambeltz2.github.io/Python-Game/>** · **Current release: `v0.2.3`** — shown in the page footer, see [Versioning and releases](#versioning-and-releases)
 
 ![Landfall: the crater field on the left, the Python editor and console on the right, with the release version in the footer](docs/screenshots/landfall-desktop.png)
 
@@ -58,7 +58,7 @@ Every job carries four layers of context, so the player is never looking at a qu
    run 12 times, or you can keep one loop of range(12).
    ```
 
-   The interpreter reports the source line of every action, so the help can point at the player's own code instead of the score. If the report would say more than the opened hints, it says so instead: *"The next step is in the hints — open them when you want it."* For the hold jobs the question is about the missing branch: *"The hold ended with 3 chunk(s) still in it. Which command empties the hold, and what must the drone be standing on when it runs?"*
+   The interpreter reports the source line of every action, so the help can point at the player's own code instead of the score. The first two steps wait for the hints: if the report would say more than the player has opened, it gives the question or the evidence and adds *"The hints have this next step too — open them when you want it."* The third failed attempt names the change on its own, so a player who never opens the hints still gets a way forward. For the hold jobs the question is about the missing branch: *"The hold ended with 3 chunk(s) still in it. Which command empties the hold, and what must the drone be standing on when it runs?"*
 4. **Three-step hints** — a nudge, then the shape of the answer, then the exact lines, revealed one at a time under *Stuck? Help in three steps*. Step three never spoils a job the player has not tried, and the full solution stays a single click away.
 
 ![Job 2: the brief, the open idea card, the field, and all three hint steps revealed](docs/screenshots/landfall-report.png)
@@ -73,7 +73,7 @@ A job is a field, a quota and a charge budget. You write the program, press Run,
 
 | A job landing | A failure that explains itself |
 | --- | --- |
-| ![Job 5 complete: 20 of 20 delivered, next job teased](docs/screenshots/landfall-win.png) | ![A six-lap program on job 2 that mined 6 of 12, with the console explaining what it did; this shot is the third failed attempt, so the report names the change to make](docs/screenshots/landfall-error.png) |
+| ![Job 5 complete: 20 of 20 delivered, next job teased](docs/screenshots/landfall-win.png) | ![A six-lap program on job 2 that mined 6 of 12, with the console explaining what it did; this shot is the first failed attempt, so the report asks a question about the player's own code](docs/screenshots/landfall-error.png) |
 
 The right-hand panel is the report after a short run: it counts the calls the program made, then names the one reason it stopped short. Syntax and rule errors name the line in plain English, never a stack trace. Both screenshots are of the live page at 1440 × 900.
 
